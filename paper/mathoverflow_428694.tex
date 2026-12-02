@@ -1,0 +1,631 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Ninf}{\mathbb{N}_{\infty}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\lcode}[1]{\texttt{#1}}
+\newcommand{\leandecl}[2]{\lcode{#1} (line~#2)}
+
+\title[Minimal Ideals of Compact Polytopological Semigroups]{Non-Compactness of Minimal Ideals in Compact Hausdorff\\Polytopological Semigroups}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 22A15, 54H15; Secondary 20M12, 54D30}
+\keywords{Polytopological semigroup, semitopological semigroup, minimal two-sided ideal, semigroup polynomial, rectangular group, profinite abelian group, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+A semigroup $X$ endowed with a topology is \emph{polytopological} if every unary semigroup polynomial $x \mapsto a_0 x a_1 x \cdots x a_d$ ($d \ge 1$, $a_0, \dots, a_d \in X^1$) is continuous on $X$.
+Motivated by the failure of $x \mapsto x^2$ to be continuous in the classical Berglund--Junghenn--Milnes example of a compact Hausdorff semitopological semigroup with non-closed minimal ideal, T.~Banakh asked in 2022 (MathOverflow question~428694) whether the minimal two-sided ideal of every nonempty compact Hausdorff polytopological semigroup must be closed.
+We answer this question in the negative by constructing a compact metrizable zero-dimensional Hausdorff polytopological semigroup $X$, obtained by splitting one accumulation point in the rectangular profinite semigroup $\Ninf \times \prod_{m=0}^{\infty} \Z/(m + 2)!\,\Z \times \Ninf$, whose unique minimal two-sided ideal $K = X \cdot X = X \setminus \{z_*\}$ is dense and not closed while its idempotent set $E(X) \subseteq K$ is closed.
+Complementing the counterexample, we prove a sharp finite-subgroup dichotomy: if the minimal ideal $K$ of a nonempty compact Hausdorff polytopological semigroup $X$ contains an idempotent $e$ with finite corner $e X e$---in particular whenever every element of $K$ is idempotent---then $K$ is closed in $X$.
+All main theorems and supporting lemmas are formalized and mechanically verified in Lean~4 over Mathlib without \texttt{sorry} or non-standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Let $X$ be a semigroup and let $X^1 = X \sqcup \{1\}$ denote $X$ with an externally adjoined two-sided identity element~$1$.
+A \emph{unary semigroup polynomial} on $X$ is a map $P \colon X \to X$ of the form
+\begin{equation}\label{eq:poly}
+  P(x) = a_0 x a_1 x \cdots x a_d
+  \qquad (d \ge 1,\; a_0, a_1, \dots, a_d \in X^1);
+\end{equation}
+see, for instance, Banakh and Bardyla~\cite{BB23} and Banakh and Rega~\cite{BR22}.
+Equipped with a topology, $X$ is called a \emph{topological semigroup} if multiplication $X \times X \to X$ is jointly continuous, a \emph{semitopological semigroup} if all left and right translations $x \mapsto a x$ and $x \mapsto x a$ ($a \in X$) are continuous, and a \emph{polytopological semigroup} if every unary semigroup polynomial~\eqref{eq:poly} is continuous.
+Clearly every topological semigroup is polytopological, and taking $d = 1$ with $(a_0, a_1) = (a, 1)$ and $(1, a)$ shows that every polytopological semigroup is semitopological.
+
+By the classical structure theory of compact Hausdorff semitopological semigroups (Ellis~\cite{Ell57}, de~Leeuw and Glicksberg~\cite{dLG61}, Berglund and Hofmann~\cite{BH67}, Ruppert~\cite{Rup84}, and Berglund, Junghenn, and Milnes~\cite{BJM89}), every nonempty compact Hausdorff semitopological semigroup $X$ possesses a unique minimal (least) nonempty two-sided ideal $K(X)$.
+The minimal ideal $K(X)$ is covered both by compact minimal right ideals $e X$ and by compact minimal left ideals $X e$ as $e$ ranges over the nonempty set $E(K(X))$ of minimal idempotents, and each corner $e X e$ ($e \in E(K(X))$) is a maximal subgroup of $K(X)$.
+When $X$ is a compact Hausdorff \emph{topological} semigroup (see Suschkewitsch~\cite{Sus28}, Numakura~\cite{Num52}, Rees~\cite{Ree40}, and Wallace~\cite{Wal55}), $K(X) = X e X$ is the image of the compact space $X \times \{e\} \times X$ under jointly continuous multiplication and is therefore compact, hence closed in~$X$.
+
+For compact Hausdorff \emph{semitopological} semigroups, $K(X)$ need not be closed even though its minimal one-sided ideals are compact (compare Pym~\cite{Pym62}, Brown and Moran~\cite{BM71}, Lawson~\cite{Law74}, Ruppert~\cite{Rup84}, and Hindman and Strauss~\cite{HS12}).
+In particular, Chapter~1, Example~5.5 of Berglund, Junghenn, and Milnes~\cite{BJM89} exhibits a compact Hausdorff semitopological semigroup $S$ homeomorphic to $[0, 1]^3$ whose minimal ideal $K(S)$ coincides with the set $E(S)$ of idempotents and fails to be closed in~$S$.
+Observing that the squaring map $x \mapsto x^2$ is discontinuous on $S$ because $E(S) = \{x \in S : x^2 = x\}$ is not closed, T.~Banakh posed the following question in August~2022~\cite{Ban22}:
+\begin{quote}
+\emph{Is the minimal two-sided ideal of every nonempty compact Hausdorff polytopological semigroup closed (equivalently, compact)?}
+\end{quote}
+
+We show that the answer is \emph{no}, and we identify the exact algebraic obstruction separating counterexamples from automatic closure.
+
+\begin{theorem}[{\leandecl{mathoverflow\_428694}{705}}]\label{thm:main}
+In every universe level, there exists a nonempty compact Hausdorff polytopological semigroup $X$ whose unique minimal two-sided ideal $K$ is not closed in~$X$.
+Concretely, one may take $X$ to be compact, metrizable, and zero-dimensional, with $X \cdot X = K = X \setminus \{z_*\}$ dense for a single non-isolated point $z_* \in X$, closed idempotent set $E(X) \subseteq K$, and every maximal subgroup of $K$ isomorphic to $\prod_{m=0}^{\infty} \Z/(m + 2)!\,\Z$.
+\end{theorem}
+
+\begin{theorem}[{\leandecl{isClosed\_minimalIdeal\_of\_finite\_corner}{806}}]\label{thm:finite-corner}
+Let $X$ be a nonempty compact Hausdorff polytopological semigroup and let $K \subseteq X$ be its minimal two-sided ideal.
+If $K$ contains an idempotent $e$ ($e^2 = e$) such that the corner $e X e = \{e x e : x \in X\}$ is finite, then $K$ is closed in~$X$.
+\end{theorem}
+
+\begin{corollary}[{\leandecl{isClosed\_minimalIdeal\_of\_idempotent}{970}}]\label{cor:idempotent}
+Let $X$ be a nonempty compact Hausdorff polytopological semigroup with minimal two-sided ideal~$K$.
+If $k^2 = k$ for every $k \in K$ (that is, $K$ is a rectangular band), then $K$ is closed in~$X$.
+\end{corollary}
+
+Corollary~\ref{cor:idempotent} shows that no rectangular-band kernel construction in the style of~\cite[Chapter~1, Example~5.5]{BJM89} can be upgraded to a polytopological counterexample, even if one repairs the discontinuity of $x \mapsto x^2$ alone: in fact Theorem~\ref{thm:finite-corner} requires only the continuity of left translations $x \mapsto a x$, bilateral compressions $x \mapsto e x e$, and quadratic sandwich maps $x \mapsto x h x$ ($h \in K$).
+
+\subsection*{Proof overview}
+To prove Theorem~\ref{thm:main}, we begin with the compact metrizable zero-dimensional rectangular group $M = \Ninf \times G \times \Ninf$, where $\Ninf = \N \sqcup \{\infty\}$ is the one-point compactification of discrete $\N$, the group $G = \prod_{m=0}^{\infty} \Z/(m + 2)!\,\Z$ carries the product of the discrete topologies, and multiplication is $(a_1, g_1, b_1) \star (a_2, g_2, b_2) = (a_1, g_1 + g_2, b_2)$.
+Inside $M$ we carve out disjoint clopen slices $C_n = \{n\} \times U_n \times \{n\}$, with $U_n = \{g \in G : g_m = 0 \text{ for all } m < n,\; g_n = 1\}$.
+Their union $C = \bigcup_{n=0}^{\infty} C_n$ is open and accumulates solely at $p_0 = (\infty, 0, \infty) \notin C$, so splitting $p_0$ into $(p_0, 0)$ and $z_* = (p_0, 1)$ along the boundary of $C$ produces a compact Stone space $X \subseteq M \times \{0, 1\}$.
+Projecting to $M$, multiplying in $(M, \star)$, and lifting back to $K = X \setminus \{z_*\}$ forces every product into $K$, making $K$ a dense non-closed minimal ideal while introducing a single potential discontinuity: a map $x \mapsto \iota(f(x))$ with $f \colon X \to M$ continuous is continuous whenever $f^{-1}(C)$ is \emph{clopen}.
+
+For any non-identity polynomial $P(x) = a_0 x a_1 x \cdots x a_d$, the induced map $f$ takes the form $f(x) = (L_{a_0}(x), d\,\gamma(x) + c, R_{a_d}(x))$ where either $a_0 \in X$, $a_d \in X$, or $d \ge 2$.
+In the first two cases, either the left or the right $\Ninf$-coordinate of $f(x)$ is frozen, so $f(x)$ can meet at most one slice $C_{n_0}$.
+In the third case ($a_0 = a_d = 1$ and $d \ge 2$), the factorial moduli create a uniform arithmetic barrier: either some coordinate $m_0$ satisfies $c_{m_0} \notin d\,(\Z/(m_0 + 2)!\,\Z)$, preventing $(d g + c)_{m_0} = 0$ for every $n > m_0$, or every coordinate satisfies $c_n = -d z_n$, in which case $d \mid (n + 2)!$ prevents $d(g_n - z_n) = 1$ in $\Z/(n + 2)!\,\Z$ for every $n \ge d$.
+Thus $f^{-1}(C)$ collapses to a finite union of clopen sets $\bigcup_{n < N} f^{-1}(C_n)$ and is clopen.
+Joint multiplication $(x, y) \mapsto x \cdot y$, by contrast, has independent left coordinate $\alpha(x)$, right coordinate $\beta(y)$, and unit-coefficient group sum $\gamma(x) + \gamma(y)$, hitting every slice $C_n$ along $((n, e^{(n)}, \infty), (\infty, 0, n)) \to ((p_0, 0), (p_0, 0))$.
+
+To prove Theorem~\ref{thm:finite-corner}, suppose $e \in K$ is idempotent with $S = e X e$ finite, and take $z \in \overline{K}$.
+Using Zorn's lemma on nonempty closed right ideals and minimality of $K$, we show that $K$ is covered by minimal right ideals and that $S$ is a finite group with identity~$e$.
+Letting $g_0 = e z e \in S$ and choosing $h_0 \in S \subseteq K$ with $g_0 h_0 = e$, finiteness of $S \setminus \{g_0\}$ makes $V = \{x \in X : e x e = g_0\}$ an open neighborhood of~$z$.
+On $K \cap V$, the element $k h_0$ is an idempotent generating the minimal right ideal containing $k$, so the quadratic polynomial $P(x) = x h_0 x$ fixes every $k \in K \cap V$.
+By continuity of $P$ and the Hausdorff separation of $X$, we obtain $z = P(z) = z h_0 z \in K$.
+
+The remainder of the paper is organized as follows.
+Section~\ref{sec:defs} sets up the precise definitions matching the Lean specification.
+Section~\ref{sec:counter} constructs the counterexample semigroup $X$ and proves Theorem~\ref{thm:main}.
+Section~\ref{sec:positive} establishes Theorem~\ref{thm:finite-corner}, Corollary~\ref{cor:idempotent}, and structural remarks on the minimality of all three infinite parameters of~$X$.
+Section~\ref{sec:lean} documents the Lean~4 formalization and independent kernel verification.
+
+\section{Preliminaries and Formal Definitions}\label{sec:defs}
+
+Throughout, a \emph{semigroup} is a set $X$ equipped with an associative binary operation $(x, y) \mapsto x y$.
+We model the monoid $X^1 = X \sqcup \{1\}$ obtained by externally adjoining a two-sided identity element (even if $X$ already possesses an identity) via the option type $\mathrm{Option}(X) = \{\mathrm{none}\} \sqcup \{\mathrm{some}(a) : a \in X\}$, where $\mathrm{none}$ represents~$1$.
+
+\begin{definition}[{\leandecl{mulOptLeft}{58}}, {\leandecl{mulOptRight}{63}}, {\leandecl{polyMap}{69}}]\label{def:polymap}
+For a semigroup $X$, define left and right optional multiplication by
+\[
+  \mathrm{mulOptLeft}(\tilde{a}, x) =
+  \begin{cases} x & \text{if } \tilde{a} = 1, \\ a x & \text{if } \tilde{a} = a \in X, \end{cases}
+  \qquad
+  \mathrm{mulOptRight}(x, \tilde{a}) =
+  \begin{cases} x & \text{if } \tilde{a} = 1, \\ x a & \text{if } \tilde{a} = a \in X. \end{cases}
+\]
+Given $a_0, a_1 \in X^1$ and a finite list $\ell = [a_2, \dots, a_d]$ of elements of $X^1$ (with $d = |\ell| + 1 \ge 1$), the \emph{unary semigroup polynomial} $P_{a_0, a_1, \ell} \colon X \to X$ is defined recursively by
+\begin{align*}
+  P_{a_0, a_1, []}(x) &= \mathrm{mulOptRight}\bigl(\mathrm{mulOptLeft}(a_0, x), a_1\bigr), \\
+  P_{a_0, a_1, a_2 :: \ell'}(x) &= P_{\mathrm{some}(P_{a_0, a_1, []}(x)),\, a_2,\, \ell'}(x).
+\end{align*}
+\end{definition}
+
+By associativity, $P_{a_0, a_1, [a_2, \dots, a_d]}(x) = a_0 x a_1 x a_2 x \cdots x a_d$ with left-associated grouping, where each occurrence of $a_i = 1$ is omitted; the integer $d = |\ell| + 1 \ge 1$ is the \emph{degree} of the polynomial representation.
+Note that constant maps ($d = 0$) are automatically continuous in every topology, so restricting to $d \ge 1$ imposes the exact same condition as allowing all $d \ge 0$.
+
+\begin{definition}[{\leandecl{IsPolytopologicalSemigroup}{75}}, {\leandecl{IsTwoSidedIdeal}{79}}, {\leandecl{Is\allowbreak{}MinimalIdeal}{83}}]\label{def:poly-ideal}
+Let $X$ be a semigroup.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item Given a topology on $X$, we say that $X$ is a \emph{polytopological semigroup} if $P_{a_0, a_1, \ell} \colon X \to X$ is continuous for all $a_0, a_1 \in X^1$ and every finite list $\ell$ over $X^1$.
+  \item A subset $I \subseteq X$ is a \emph{\textup{(}nonempty\textup{)} two-sided ideal} of $X$ if $I \neq \varnothing$ and $x y \in I$ and $y x \in I$ for all $x \in I$ and $y \in X$.
+  \item A subset $K \subseteq X$ is the \emph{minimal two-sided ideal} of $X$ if $K$ is a nonempty two-sided ideal and $K \subseteq I$ for every nonempty two-sided ideal $I \subseteq X$.
+\end{enumerate}
+\end{definition}
+
+Note that any two nonempty two-sided ideals $I_1, I_2 \subseteq X$ have nonempty intersection (containing $x_1 x_2$ for any $x_1 \in I_1$, $x_2 \in I_2$), so an inclusion-minimal nonempty two-sided ideal is automatically the least nonempty two-sided ideal and is unique whenever it exists.
+Moreover, if $X$ is compact Hausdorff, a subset $K \subseteq X$ is closed if and only if $K$ is compact.
+
+\section{The Polytopological Counterexample}\label{sec:counter}
+
+\subsection{The rectangular profinite base and its approach set}\label{subsec:base}
+
+For each $m \in \N = \{0, 1, 2, \dots\}$, write $q_m := (m + 2)!$ (\leandecl{modAt}{90}).
+Since $q_m \ge 2! = 2$ (\leandecl{one\_lt\_modAt}{92}), the finite cyclic additive group $F_m := \Z/q_m\Z$ (\leandecl{Factor}{106}) satisfies $1 \neq 0$ in $F_m$.
+Endow each $F_m$ with the discrete topology (\leandecl{instTopFactor}{108}, \leandecl{instDiscreteFactor}{110}) and form the profinite abelian group
+\[
+  G := \prod_{m=0}^{\infty} F_m = \prod_{m=0}^{\infty} \Z/(m + 2)!\,\Z
+\]
+with the product topology (\leandecl{ProfGroup}{113}).
+By Tychonoff's theorem, $G$ is a compact Hausdorff topological abelian group; being a countable product of finite discrete spaces, $G$ is also metrizable and zero-dimensional.
+
+Let $\Ninf = \N \sqcup \{\infty\}$ denote the Alexandroff one-point compactification of the discrete space $\N$, whose open sets are all subsets of $\N$ together with complements $(\Ninf \setminus F)$ of finite sets $F \subseteq \N$.
+In particular, $\Ninf$ is compact, Hausdorff (\leandecl{instT2OnePointNat}{268}), metrizable, and zero-dimensional, and every isolated singleton $\{n\}$ ($n \in \N$) is clopen in $\Ninf$ (\leandecl{isClopen\_singleton\_nat}{132}).
+
+\begin{definition}[{\leandecl{Base}{116}}, {\leandecl{basePt}{119}}, {\leandecl{shell}{122}}, {\leandecl{slice}{126}}, {\leandecl{approachSet}{130}}]\label{def:base}
+Define the compact Hausdorff product space
+\[
+  M := \Ninf \times G \times \Ninf
+\]
+and its distinguished point $p_0 := (\infty, 0, \infty) \in M$.
+For each $n \in \N$, define the $n$-th \emph{shell} $U_n \subseteq G$ and the $n$-th \emph{slice} $C_n \subseteq M$ by
+\begin{align*}
+  U_n &:= \{g \in G : (\forall m < n,\; g_m = 0) \text{ and } g_n = 1\}, \\
+  C_n &:= \{n\} \times U_n \times \{n\} = \{(a, g, b) \in M : a = n,\; g \in U_n,\; b = n\},
+\end{align*}
+and define the \emph{approach set} $C := \bigcup_{n=0}^{\infty} C_n \subseteq M$.
+\end{definition}
+
+For each $n \in \N$, define also the explicit witness $w_n := (n, e^{(n)}, n) \in M$ (\leandecl{witnessBase}{229}), where $e^{(n)} \in G$ has coordinates $e^{(n)}_n = 1 \in F_n$ and $e^{(n)}_m = 0 \in F_m$ for all $m \neq n$.
+Plainly $w_n \in C_n \subseteq C$ for every $n \in \N$ (\leandecl{witnessBase\_mem\_slice}{232}).
+
+\begin{lemma}[{\leandecl{isClopen\_shell}{141}}, {\leandecl{isClopen\_slice}{150}}, {\leandecl{isOpen\_approachSet}{159}}, {\leandecl{basePt\_notMem\_approachSet}{162}}, {\leandecl{isClosed\_\allowbreak{}approachSet\_\allowbreak{}union\_\allowbreak{}basePt}{165}}, {\leandecl{exists\_witnessBase\_mem}{238}}]\label{lem:approach}
+The shells $U_n$, slices $C_n$, and approach set $C$ satisfy:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item For every $n \in \N$, $U_n$ is clopen in $G$ and $C_n$ is clopen in $M$.
+  \item The set $C$ is open in $M$, and $p_0 \notin C$.
+  \item The union $C \cup \{p_0\}$ is closed in $M$.
+  \item Every open neighborhood $V \subseteq M$ of $p_0$ contains $w_n$ for some $n \in \N$ \textup{(}in particular, $\overline{C} = C \cup \{p_0\}$\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) For each $m \in \N$ and $v \in F_m$, the coordinate projection $\mathrm{ev}_m \colon G \to F_m$ is continuous into the discrete Hausdorff space $F_m$, so the fiber $\{g \in G : g_m = v\}$ is clopen in $G$ (\leandecl{isClopen\_coord\_eq}{136}).
+Thus
+\[
+  U_n = \Bigl(\bigcap_{m < n} \{g \in G : g_m = 0\}\Bigr) \cap \{g \in G : g_n = 1\}
+\]
+is a finite intersection of clopen sets and hence clopen in $G$.
+Pulling back the clopen sets $\{n\} \subseteq \Ninf$, $U_n \subseteq G$, and $\{n\} \subseteq \Ninf$ along the three projections of $M = \Ninf \times G \times \Ninf$ and intersecting shows that $C_n$ is clopen in~$M$.
+
+(ii) As a union of open sets $C_n$, the set $C$ is open in~$M$.
+Since every point of $C_n$ has first coordinate $n \neq \infty$, we have $p_0 = (\infty, 0, \infty) \notin C$.
+
+(iii) We show that $M \setminus (C \cup \{p_0\})$ is open.
+Fix $q = (a, g, b) \in M$ with $q \notin C$ and $q \neq p_0$.
+\begin{itemize}[leftmargin=1.8em]
+  \item If $a = n \in \N$, then $q \notin C_n$.
+  The set $W := \{(a', g', b') \in M : a' = n\} \setminus C_n$ is open by~(i), contains $q$, excludes $p_0$ (since $n \neq \infty$), and is disjoint from $C$: any $q' \in W \cap C_m$ would satisfy $m = a' = n$ and hence $q' \in C_n$, impossible.
+  \item If $a = \infty$ and $b = n \in \N$, symmetrically $W := \{(a', g', b') \in M : b' = n\} \setminus C_n$ is an open neighborhood of $q$ disjoint from $C \cup \{p_0\}$.
+  \item If $a = \infty$ and $b = \infty$, then $q \neq p_0$ implies $g \neq 0$, so there exists $m_0 \in \N$ with $g_{m_0} \neq 0$.
+  The finite subset $\{0, 1, \dots, m_0\} \subseteq \Ninf$ is closed, so its complement $A := \Ninf \setminus \{0, 1, \dots, m_0\}$ is an open neighborhood of $\infty$ in $\Ninf$.
+  Define
+  \[
+    W := \{(a', g', b') \in M : a' \in A \text{ and } g'_{m_0} = g_{m_0}\}.
+  \]
+  Then $W$ is open in $M$, contains $(\infty, g, \infty)$, and excludes $p_0$ since $0 \neq g_{m_0}$.
+  Moreover, for any $q' = (a', g', b') \in C_n$, if $n \le m_0$ then $a' = n \notin A$, whereas if $n > m_0$ then $g' \in U_n$ yields $g'_{m_0} = 0 \neq g_{m_0}$; hence $W \cap C = \varnothing$.
+\end{itemize}
+Therefore $M \setminus (C \cup \{p_0\})$ is open and $C \cup \{p_0\}$ is closed in~$M$.
+
+(iv) Let $V \subseteq M$ be an open set containing $p_0 = (\infty, 0, \infty)$.
+By definition of the product topology on $\Ninf \times G \times \Ninf$ and on $G = \prod_{m \in \N} F_m$, there exist open neighborhoods $V_1, V_3 \subseteq \Ninf$ of $\infty$, a finite set $I \subseteq \N$, and sets $t_m \subseteq F_m$ with $0 \in t_m$ for each $m \in I$ such that
+\[
+  V_1 \times \{g \in G : \forall m \in I,\; g_m \in t_m\} \times V_3 \subseteq V.
+\]
+By definition of the one-point compactification, the sets $\{k \in \N : k \notin V_1\}$ and $\{k \in \N : k \notin V_3\}$ are compact in discrete $\N$, hence finite, and thus bounded above by some $N_1, N_3 \in \N$, respectively.
+Put $n := \max\bigl\{N_1 + 1,\; N_3 + 1,\; 1 + \max_{m \in I} m\bigr\}$ (with $\max_{\varnothing} m := 0$).
+Then $n \in V_1$, $n \in V_3$, and for every $m \in I$ we have $m \neq n$ so $e^{(n)}_m = 0 \in t_m$.
+Hence $w_n \in V$.
+\end{proof}
+
+\subsection{Splitting the accumulation point}\label{subsec:split}
+
+Give the two-element Boolean set $\{0, 1\}$ (formalized as $\mathrm{Bool} = \{\mathrm{false}, \mathrm{true}\}$) the discrete topology.
+
+\begin{definition}[{\leandecl{carrierSet}{284}}, {\leandecl{CounterSemigroup}{292}}, {\leandecl{zStar}{298}}, {\leandecl{proj}{304}}, {\leandecl{emb}{310}}]\label{def:X}
+Define the subspace
+\[
+  X := \bigl((M \setminus C) \times \{0\}\bigr) \cup \bigl((C \cup \{p_0\}) \times \{1\}\bigr) \subseteq M \times \{0, 1\}
+\]
+with the induced topology, distinguished point $z_* := (p_0, 1) \in X$, first projection $\pi \colon X \to M$, $\pi(q, \varepsilon) := q$, and section $\iota \colon M \to X$,
+\[
+  \iota(q) :=
+  \begin{cases}
+    (q, 1) & \text{if } q \in C, \\
+    (q, 0) & \text{if } q \notin C.
+  \end{cases}
+\]
+\end{definition}
+
+By Lemma~\ref{lem:approach}(ii)--(iii), both $M \setminus C$ and $C \cup \{p_0\}$ are closed in $M$, so $X$ is a closed subset of the compact Hausdorff space $M \times \{0, 1\}$ (\leandecl{isClosed\_carrierSet}{287}).
+Hence $X$ is compact (\leandecl{instCompact\allowbreak{}CounterSemigroup}{294}), Hausdorff, nonempty (\leandecl{instNonempty\allowbreak{}CounterSemigroup}{301}, witnessed by $z_*$), metrizable, and zero-dimensional.
+Moreover, $\pi \colon X \to M$ is continuous (\leandecl{continuous\_proj}{306}), satisfies $\pi(\iota(q)) = q$ for every $q \in M$ (\leandecl{proj\_emb}{318}), and $\iota(q) \neq z_*$ for every $q \in M$ (\leandecl{emb\_ne\_zStar}{323}): if $q \in C$ then $q \neq p_0$ by Lemma~\ref{lem:approach}(ii), while if $q \notin C$ then the second coordinate of $\iota(q)$ is $0 \neq 1$.
+
+\begin{definition}[{\leandecl{baseMul}{336}}, {\leandecl{instSemigroupCounterSemigroup}{343}}, {\leandecl{minIdeal}{351}}]\label{def:mul}
+Define the rectangular-group operation $\star$ on $M$ by
+\[
+  (a_1, g_1, b_1) \star (a_2, g_2, b_2) := (a_1, g_1 + g_2, b_2),
+\]
+define multiplication on $X$ by $x \cdot y := \iota\bigl(\pi(x) \star \pi(y)\bigr)$, and set $K := \iota(M) \subseteq X$.
+\end{definition}
+
+Associativity of $+$ on $G$ gives $(q_1 \star q_2) \star q_3 = q_1 \star (q_2 \star q_3)$ for all $q_1, q_2, q_3 \in M$ (\leandecl{baseMul\_assoc}{339}).
+Since $\pi(\iota(q)) = q$, we obtain
+\[
+  (x \cdot y) \cdot z
+  = \iota\bigl(\pi(\iota(\pi(x) \star \pi(y))) \star \pi(z)\bigr)
+  = \iota\bigl((\pi(x) \star \pi(y)) \star \pi(z)\bigr)
+  = \iota\bigl(\pi(x) \star (\pi(y) \star \pi(z))\bigr)
+  = x \cdot (y \cdot z),
+\]
+so $(X, \cdot)$ is a semigroup with $\pi(x \cdot y) = \pi(x) \star \pi(y)$ (\leandecl{proj\_mul}{492}).
+
+\begin{lemma}[{\leandecl{minIdeal\_eq\_compl\_zStar}{353}}, {\leandecl{isMinimalIdeal\_minIdeal}{374}}, {\leandecl{not\_isClosed\_minIdeal}{387}}]\label{lem:ideal}
+We have $K = X \setminus \{z_*\}$.
+Moreover, $K$ is the minimal two-sided ideal of $X$, and $K$ is not closed in~$X$.
+\end{lemma}
+
+\begin{proof}
+Every point of $K = \iota(M)$ differs from $z_*$ since $\iota(q) \neq z_*$.
+Conversely, let $x = (q, \varepsilon) \in X$ with $x \neq z_*$.
+If $\varepsilon = 0$, then $q \notin C$ and $\iota(q) = (q, 0) = x$; if $\varepsilon = 1$, then $q \in C \cup \{p_0\}$, and $x \neq (p_0, 1)$ forces $q \in C$, giving $\iota(q) = (q, 1) = x$.
+Thus $K = X \setminus \{z_*\}$.
+
+Next, $K$ is nonempty because $\iota(p_0) = (p_0, 0) \in K$, and $K$ is a two-sided ideal because every product $x \cdot y = \iota(\pi(x) \star \pi(y))$ belongs to $\iota(M) = K$.
+To verify minimality, let $I \subseteq X$ be any nonempty two-sided ideal, fix $u \in I$ with $\pi(u) = (a_0, g_0, b_0)$, and take an arbitrary element $\iota(a, g, b) \in K$.
+Setting $v_L := \iota(a, g - g_0, b_0) \in X$ and $v_R := \iota(a_0, 0, b) \in X$, the ideal property yields $v_L \cdot u \in I$ and $(v_L \cdot u) \cdot v_R \in I$, while
+\[
+  (v_L \cdot u) \cdot v_R
+  = \iota\bigl(((a, g - g_0, b_0) \star (a_0, g_0, b_0)) \star (a_0, 0, b)\bigr)
+  = \iota(a, (g - g_0) + g_0 + 0, b)
+  = \iota(a, g, b).
+\]
+Hence $K \subseteq I$, so $K$ is the minimal two-sided ideal of~$X$.
+
+Finally, suppose toward a contradiction that $K = X \setminus \{z_*\}$ were closed in~$X$.
+Then $\{z_*\}$ would be open in the subspace topology on $X$, so $\{z_*\} = X \cap U$ for some open set $U \subseteq M \times \{0, 1\}$.
+The horizontal slice $V := \{q \in M : (q, 1) \in U\}$ is open in $M$ and contains $p_0$, so Lemma~\ref{lem:approach}(iv) gives $n \in \N$ with $w_n \in V$.
+Because $w_n \in C_n \subseteq C$, we have $\iota(w_n) = (w_n, 1) \in X \cap U = \{z_*\}$, contradicting $\iota(w_n) \neq z_*$.
+\end{proof}
+
+\begin{remark}\label{rem:idempotents-closed}
+Taking $u = \iota(\infty, 0, \infty)$ shows that every $\iota(a, g, b) \in K$ factors as $\iota(a, g, \infty) \cdot \iota(\infty, 0, b)$, so $X \cdot X = K$.
+Moreover, an element $x \in X$ satisfies $x \cdot x = x$ if and only if $x = \iota(a, g, b)$ with $g + g = g$, i.e., $g = 0$; since $0 \notin U_n$ for every $n \in \N$, we have $(a, 0, b) \notin C$, so
+\[
+  E(X) = \{\bigl((a, 0, b), 0\bigr) : a, b \in \Ninf\} \subseteq K,
+\]
+which is compact and closed in $X$ (homeomorphic to $\Ninf \times \Ninf$).
+Thus, unlike~\cite[Chapter~1, Example~5.5]{BJM89}, non-closedness of $K$ occurs purely in the non-idempotent shells of the maximal subgroups $\iota(\{a\} \times G \times \{b\}) \cong G$.
+\end{remark}
+
+\subsection{Factorial divisibility obstruction and polynomial continuity}\label{subsec:poly}
+
+Maps into $X$ factoring through the discontinuous section $\iota \colon M \to X$ obey a clean clopenness criterion.
+
+\begin{lemma}[{\leandecl{continuous\_emb\_comp}{412}}]\label{lem:emb-crit}
+Let $f \colon X \to M$ be a continuous map.
+If the preimage $f^{-1}(C) = \{x \in X : f(x) \in C\}$ is clopen in $X$, then $x \mapsto \iota(f(x))$ is continuous from $X$ to~$X$.
+\end{lemma}
+
+\begin{proof}
+Define $\chi \colon X \to \{0, 1\}$ by $\chi(x) = 1$ if $f(x) \in C$ and $\chi(x) = 0$ otherwise.
+Since $\{0, 1\}$ is discrete, $\chi^{-1}(\{1\}) = f^{-1}(C)$ is open, and $\chi^{-1}(\{0\}) = X \setminus f^{-1}(C)$ is open (as $f^{-1}(C)$ is closed), $\chi$ is continuous.
+The ambient map $x \mapsto \iota(f(x)) = (f(x), \chi(x)) \in M \times \{0, 1\}$ is therefore continuous, and hence continuous into the subspace~$X$.
+\end{proof}
+
+The heart of the degree-$(\ge 2)$ continuity argument is that any affine endomorphism $g \mapsto d g + c$ of $G$ with $d \ge 2$ eventually misses every shell~$U_n$.
+
+\begin{lemma}[{\leandecl{exists\_bound\_not\_mem\_shell}{434}}]\label{lem:shell-bound}
+Let $d \ge 2$ be an integer and let $c = (c_m)_{m \in \N} \in G$.
+There exists $N \in \N$ such that for every $n \ge N$ and every $g \in G$, we have $d g + c \notin U_n$.
+\end{lemma}
+
+\begin{proof}
+We distinguish two mutually exclusive cases.
+
+\smallskip
+\noindent\emph{Case 1:} There exists $m_0 \in \N$ such that $d z + c_{m_0} \neq 0$ in $F_{m_0}$ for all $z \in F_{m_0}$.
+Set $N := m_0 + 1$.
+For any $n \ge N$ and $g \in G$, we have $m_0 < n$ and $(d g + c)_{m_0} = d g_{m_0} + c_{m_0} \neq 0$, whence $d g + c \notin U_n$.
+
+\smallskip
+\noindent\emph{Case 2:} For every $m \in \N$, there exists $z_m \in F_m$ with $d z_m + c_m = 0$ in $F_m$, so that $c_m = -d z_m$.
+Set $N := d$.
+Suppose toward a contradiction that $d g + c \in U_n$ for some $n \ge d$ and $g \in G$.
+Evaluating the $n$-th coordinate in $F_n = \Z/(n + 2)!\,\Z$ gives
+\[
+  d\,(g_n - z_n) = d g_n - d z_n = d g_n + c_n = 1 \quad \text{in } \Z/(n + 2)!\,\Z.
+\]
+Let $w \in \{0, 1, \dots, q_n - 1\}$ be the canonical nonnegative integer representative of $g_n - z_n$, where $q_n = (n + 2)! \ge 2$.
+Then $(d w) \bmod q_n = 1$, so $d w = q_n k + 1$ for $k = \lfloor d w / q_n \rfloor \in \N$.
+Because $1 \le d \le n < n + 2$, we have $d \mid (n + 2)! = q_n$, hence $d \mid q_n k$; since also $d \mid d w$, it follows that $d \mid 1$, contradicting $d \ge 2$.
+\end{proof}
+
+To evaluate an arbitrary polynomial $P_{a_0, a_1, \ell}$ on $X$, write $\pi(x) = (\alpha(x), \gamma(x), \beta(x)) \in \Ninf \times G \times \Ninf$ for $x \in X$.
+For $\tilde{a} \in X^1$, set (\leandecl{optLeft}{466}, \leandecl{optRight}{471}, \leandecl{optGrp}{476})
+\[
+  L_{\tilde{a}}(x) := \begin{cases} \alpha(x), & \tilde{a} = 1, \\ \alpha(u), & \tilde{a} = u \in X, \end{cases}
+  \quad
+  R_{\tilde{a}}(x) := \begin{cases} \beta(x), & \tilde{a} = 1, \\ \beta(u), & \tilde{a} = u \in X, \end{cases}
+  \quad
+  \tilde{\gamma}(\tilde{a}) := \begin{cases} 0, & \tilde{a} = 1, \\ \gamma(u), & \tilde{a} = u \in X. \end{cases}
+\]
+For a finite list $\ell$ over $X^1$, put $\tilde{\gamma}(\ell) := \sum_{\tilde{a} \in \ell} \tilde{\gamma}(\tilde{a})$ (\leandecl{listGrp}{481}), and for $a_2 \in X^1$ write $\mathrm{last}(a_2, \ell)$ for the final entry of $a_2 :: \ell$ (\leandecl{lastCoeff}{486}).
+
+\begin{lemma}[{\leandecl{proj\_step}{496}}, {\leandecl{polyMap\_nonempty\_eq}{502}}]\label{lem:poly-formula}
+For all $a_0, a_1 \in X^1$ and $x \in X$,
+\[
+  \pi\bigl(P_{a_0, a_1, []}(x)\bigr)
+  = \bigl(L_{a_0}(x),\; \gamma(x) + \tilde{\gamma}(a_0) + \tilde{\gamma}(a_1),\; R_{a_1}(x)\bigr).
+\]
+Furthermore, for every $a_0, a_1, a_2 \in X^1$, every list $\ell$ over $X^1$, and every $x \in X$, writing $c := \tilde{\gamma}(a_0) + \tilde{\gamma}(a_1) + \tilde{\gamma}(a_2) + \tilde{\gamma}(\ell) \in G$,
+\[
+  P_{a_0, a_1, a_2 :: \ell}(x)
+  = \iota\bigl(L_{a_0}(x),\; (|\ell| + 2)\,\gamma(x) + c,\; R_{\mathrm{last}(a_2, \ell)}(x)\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+The first identity follows by checking the four cases $a_0, a_1 \in \{1\} \sqcup X$ using $\pi(x \cdot y) = \pi(x) \star \pi(y)$ and commutativity of $+$ on~$G$.
+For the second, induct on $\ell$.
+When $\ell = []$, put $u = P_{a_0, a_1, []}(x)$; then $P_{a_0, a_1, [a_2]}(x) = \mathrm{mulOptRight}(u \cdot x, a_2)$, and
+\[
+  u \cdot x = \iota\bigl(\pi(u) \star \pi(x)\bigr)
+  = \iota\bigl(L_{a_0}(x),\; 2\,\gamma(x) + \tilde{\gamma}(a_0) + \tilde{\gamma}(a_1),\; \beta(x)\bigr),
+\]
+which gives the formula both for $a_2 = 1$ and (after multiplying on the right by $w$ and using $\pi(\iota(q)) = q$) for $a_2 = w \in X$.
+For the inductive step $\ell = a_3 :: \ell'$, set $u = P_{a_0, a_1, []}(x)$ and apply the induction hypothesis to $P_{\mathrm{some}(u), a_2, a_3 :: \ell'}(x)$: since $L_{\mathrm{some}(u)}(x) = \alpha(u) = L_{a_0}(x)$, $\tilde{\gamma}(\mathrm{some}(u)) = \gamma(x) + \tilde{\gamma}(a_0) + \tilde{\gamma}(a_1)$, and $\mathrm{last}(a_2, a_3 :: \ell') = \mathrm{last}(a_3, \ell')$, collecting terms in the abelian group $G$ replaces $(|\ell'| + 2)\,\gamma(x) + \gamma(x)$ with $(|\ell'| + 3)\,\gamma(x)$.
+\end{proof}
+
+\begin{proposition}[{\leandecl{continuous\_emb\_poly}{564}}, {\leandecl{isPolytopological\_counterSemigroup}{634}}]\label{prop:poly}
+The semigroup $X$ is polytopological.
+\end{proposition}
+
+\begin{proof}
+Fix $a_0, a_1 \in X^1$ and a finite list $\ell$ over $X^1$.
+If $\ell = []$ and $a_0 = a_1 = 1$, then $P_{1, 1, []} = \id_X$ is continuous.
+In all remaining cases---namely $\ell = []$ with $a_1 \in X$, $\ell = []$ with $a_0 \in X$, or $\ell = a_2 :: \ell'$ nonempty---Lemma~\ref{lem:poly-formula} expresses $P_{a_0, a_1, \ell}(x) = \iota(f(x))$ with
+\[
+  f(x) := \bigl(L_{a_0}(x),\; d\,\gamma(x) + c,\; R_{a_R}(x)\bigr)
+\]
+for some $a_R \in X^1$, $d \ge 1$, and $c \in G$ satisfying at least one of $a_0 \in X$, $a_R \in X$, or $d \ge 2$.
+
+Each factor of $f$ is continuous: $L_{a_0}$ and $R_{a_R}$ are either constant or a projection composed with $\pi$ (\leandecl{continuous\_optLeft}{546}, \leandecl{continuous\_optRight}{551}), and each coordinate $x \mapsto d\,\gamma(x)_m + c_m$ factors through the discrete group $F_m$, so $x \mapsto d\,\gamma(x) + c$ is continuous into the product topology on $G$ (\leandecl{continuous\_affine\_grp}{556}).
+Thus $f \colon X \to M$ is continuous, and for every $n \in \N$ the preimage $f^{-1}(C_n)$ is clopen in $X$ by Lemma~\ref{lem:approach}(i).
+By Lemma~\ref{lem:emb-crit}, it suffices to check that $f^{-1}(C)$ is clopen in~$X$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \emph{$a_0 = u \in X$:} Here $L_{a_0}(x) = \alpha(u)$ is constant.
+  If $\alpha(u) = \infty$, no $x \in X$ satisfies $f(x) \in C_n$ for any $n \in \N$, so $f^{-1}(C) = \varnothing$ is clopen.
+  If $\alpha(u) = n_0 \in \N$, then $f(x) \in C_n$ forces $n = \alpha(u) = n_0$, so $f^{-1}(C) = f^{-1}(C_{n_0})$ is clopen.
+  \item \emph{$a_R = u \in X$:} Symmetrically, $R_{a_R}(x) = \beta(u)$ is constant, so $f^{-1}(C) = \varnothing$ if $\beta(u) = \infty$ and $f^{-1}(C) = f^{-1}(C_{n_0})$ if $\beta(u) = n_0 \in \N$; in either case $f^{-1}(C)$ is clopen.
+  \item \emph{$d \ge 2$:} Lemma~\ref{lem:shell-bound} yields $N \in \N$ such that $d\,\gamma(x) + c \notin U_n$ for all $n \ge N$ and $x \in X$.
+  Therefore $f(x) \notin C_n$ for all $n \ge N$, so
+  \[
+    f^{-1}(C) = \bigcup_{n=0}^{N-1} f^{-1}(C_n),
+  \]
+  which is a finite union of clopen sets and hence clopen in~$X$.
+\end{enumerate}
+Consequently $P_{a_0, a_1, \ell} = \iota \circ f$ is continuous on~$X$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The space $X$ of Definition~\ref{def:X} equipped with the multiplication of Definition~\ref{def:mul} is a nonempty compact Hausdorff (metrizable, zero-dimensional) semigroup; it is polytopological by Proposition~\ref{prop:poly}, and by Lemma~\ref{lem:ideal} and Remark~\ref{rem:idempotents-closed} its unique minimal two-sided ideal $K = X \cdot X = X \setminus \{z_*\}$ is dense and not closed while $E(X) \subseteq K$ is closed and each maximal subgroup $\iota(\{a\} \times G \times \{b\})$ ($a, b \in \Ninf$) is isomorphic to~$G$.
+In Lean's universe-polymorphic hierarchy, transporting the semigroup structure, compact Hausdorff topology, polynomial maps (\leandecl{ulift\_polyMap}{684}), and non-closed minimal ideal along the homeomorphic isomorphism $\mathrm{ULift}.\mathrm{up} \colon X \to \mathrm{ULift}^{(u)}(X)$ (\leandecl{UCounterSemigroup}{678}, \leandecl{instSemigroupUCounter}{680}) transfers the counterexample verbatim to every universe~$\mathrm{Type}\ u$.
+\end{proof}
+
+\section{The Finite-Subgroup Dichotomy}\label{sec:positive}
+
+We now prove Theorem~\ref{thm:finite-corner} and Corollary~\ref{cor:idempotent}, giving a completely self-contained argument from Definition~\ref{def:poly-ideal} without invoking external structure theorems for compact semitopological semigroups.
+
+Call a subset $R \subseteq X$ a \emph{minimal right ideal} of a semigroup $X$ (\leandecl{IsMinRightIdeal}{741}) if $R$ is a nonempty right ideal ($R \neq \varnothing$ and $r x \in R$ for all $r \in R$, $x \in X$) and every nonempty right ideal $R' \subseteq R$ satisfies $R' = R$.
+
+\begin{lemma}[{\leandecl{mem\_minRightIdeal\_of\_mem\_minimalIdeal}{745}}]\label{lem:min-right}
+Let $X$ be a nonempty compact Hausdorff semigroup in which every left translation $x \mapsto a x$ ($a \in X$) is continuous, and let $K \subseteq X$ be the minimal two-sided ideal of~$X$.
+Then every $k \in K$ belongs to some minimal right ideal $R$ of~$X$.
+\end{lemma}
+
+\begin{proof}
+Let $\mathcal{P}$ be the family of all nonempty closed right ideals of $X$; note that $X \in \mathcal{P}$.
+For any chain $\mathcal{C} \subseteq \mathcal{P}$, if $\mathcal{C} = \varnothing$ then $X \in \mathcal{P}$ is a lower bound, while if $\mathcal{C} \neq \varnothing$ then $\bigcap_{R \in \mathcal{C}} R$ is closed, is closed under right multiplication, and is nonempty by compactness of $X$ since $\mathcal{C}$ is downward directed under inclusion.
+By Zorn's lemma, $\mathcal{P}$ contains an inclusion-minimal element~$R_0$.
+
+We check that $R_0$ is an algebraically minimal right ideal of~$X$.
+Let $R' \subseteq R_0$ be any nonempty right ideal (not assumed closed) and pick $r \in R'$.
+The principal right ideal $r X = \{r x : x \in X\}$ is the image of compact $X$ under the continuous map $x \mapsto r x$, hence compact and therefore closed in the Hausdorff space $X$; since $r^2 \in r X$ and $(r y) x = r (y x) \in r X$, we have $r X \in \mathcal{P}$ with $r X \subseteq R' \subseteq R_0$.
+Minimality of $R_0$ in $\mathcal{P}$ gives $R_0 = r X \subseteq R'$, so $R' = R_0$.
+
+Now consider $U := \{x \in X : x \in R \text{ for some minimal right ideal } R \text{ of } X\}$.
+Since $R_0 \subseteq U$ is nonempty, $U \neq \varnothing$, and clearly $x y \in U$ whenever $x \in U$ and $y \in X$.
+To see that $y x \in U$ as well, fix a minimal right ideal $R$ with $x \in R$ and set $y R := \{y z : z \in R\}$.
+Then $y x \in y R$, and $(y z) w = y (z w) \in y R$ for all $z \in R$, $w \in X$, so $y R$ is a nonempty right ideal.
+If $R' \subseteq y R$ is any nonempty right ideal, pick $w \in R'$ and write $w = y z_0$ with $z_0 \in R$; then $T := \{z \in R : y z \in R'\}$ contains $z_0$ and satisfies $y(z v) = (y z) v \in R'$ whenever $z \in T$ and $v \in X$, so $T = R$ by minimality of $R$ and hence $y R \subseteq R'$.
+Thus $y R$ is a minimal right ideal containing $y x$.
+Consequently $U$ is a nonempty two-sided ideal of $X$, and minimality of $K$ yields $K \subseteq U$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:finite-corner}]
+Let $e \in K$ satisfy $e^2 = e$ and assume that the corner $S := \{e x e : x \in X\}$ is finite.
+We first verify that every $g \in S$ possesses a right inverse $h \in S$ satisfying $g h = e$.
+
+Since $e \in K$ and $K$ is a two-sided ideal, $S \subseteq K$.
+Because $e^2 = e$, every $g = e x e \in S$ satisfies $e g = g$ and $g e = g$, so for $g_1, g_2 \in S$ we have $e (g_1 g_2) e = (e g_1)(g_2 e) = g_1 g_2$ and thus $g_1 g_2 \in S$; in particular $e = e^3 \in S$.
+Moreover, for any $g \in S$, the set $I_g := \{a g b : a, b \in X\}$ is a nonempty two-sided ideal of $X$ (containing $e g e$), so $e \in K \subseteq I_g$.
+Writing $e = a g b$ and setting $u := e a e \in S$ and $v := e b e \in S$ gives
+\begin{equation}\label{eq:factor-e}
+  u g v = (e a e) g (e b e) = e a (e g)(e b) e = e a (g e) b e = e (a g b) e = e^3 = e.
+\end{equation}
+From~\eqref{eq:factor-e} we deduce that $e$ is the unique idempotent in $S$: if $f \in S$ satisfies $f^2 = f$ and $u f v = e$ with $u, v \in S$, then right multiplication $\rho_{f v} \colon S \to S$, $\rho_{f v}(s) := s (f v)$, is surjective because $\rho_{f v}(s (u f)) = s ((u f)(f v)) = s (u f^2 v) = s (u f v) = s e = s$ for all $s \in S$.
+Since $S$ is finite, $\rho_{f v}$ is also injective; as $\rho_{f v}(f) = f^2 v = f v = e (f v) = \rho_{f v}(e)$, we obtain $f = e$.
+
+Now fix any $g \in S$ and consider its positive powers $g^1, g^2, \dots \in S$ (indexed in Lean as $\mathrm{gp}(n) = g^{n+1}$ for $n \ge 0$).
+By the pigeonhole principle on finite $S$, there exist integers $1 \le r < s$ with $g^r = g^s$.
+Put $\delta := s - r \ge 1$; then $g^{m + \delta} = g^m$ for all $m \ge r$, and by induction $g^{m + q \delta} = g^m$ for all $m \ge r$ and $q \ge 1$.
+Taking $m = q \delta$ with $q = r$ (so $m = r \delta \ge r \ge 1$) yields $(g^{r \delta})^2 = g^{r \delta + r \delta} = g^{r \delta}$, whence $g^{r \delta} = e$ by uniqueness of the idempotent in~$S$.
+If $r \delta = 1$, then $g = e$ and $h := e \in S$ satisfies $g h = e$; if $r \delta \ge 2$, then $h := g^{r \delta - 1} \in S$ satisfies $g h = g^{r \delta} = e$.
+
+Next, we establish a quadratic fixed-point identity on $K$: for every $k \in K$ and $h \in S$ with $(e k e) h = e$, one has
+\begin{equation}\label{eq:quad-fix}
+  k h k = k.
+\end{equation}
+Indeed, each left translation $x \mapsto a x = P_{\mathrm{some}(a), 1, []}(x)$ is continuous because $X$ is polytopological, so Lemma~\ref{lem:min-right} supplies a minimal right ideal $R$ of $X$ with $k \in R$.
+The element $f := k h$ belongs to $R$ and is idempotent: using $h e = h = e h$ and $(e k e) h = e$,
+\[
+  f^2 = (k h)(k h) = k (h e) k (e h) = k h \bigl((e k e) h\bigr) = k (h e) = k h = f.
+\]
+Hence $f X = \{f x : x \in X\}$ is a nonempty right ideal contained in $R$, so $f X = R$ by minimality of~$R$.
+Writing $k = f w$ for some $w \in X$ gives $k h k = f k = f (f w) = f^2 w = f w = k$, proving~\eqref{eq:quad-fix}.
+
+Finally, let $z \in \overline{K}$ be arbitrary.
+Put $g_0 := e z e \in S$ and choose $h_0 \in S$ with $g_0 h_0 = e$.
+The compression $\varphi(x) := e x e = P_{\mathrm{some}(e), \mathrm{some}(e), []}(x)$ is continuous on $X$, and $S \setminus \{g_0\}$ is finite and hence closed in the Hausdorff space $X$, so
+\[
+  V := \varphi^{-1}\bigl(X \setminus (S \setminus \{g_0\})\bigr) = \{x \in X : e x e = g_0\}
+\]
+is an open neighborhood of $z$ in~$X$ (the second equality holding because $\varphi(x) \in S$ for all $x \in X$).
+The quadratic sandwich polynomial $P(x) := x h_0 x = P_{1, \mathrm{some}(h_0), [1]}(x)$ is likewise continuous on~$X$.
+If $P(z) \neq z$, then $V \cap \{x \in X : P(x) \neq x\}$ is an open neighborhood of $z$ (since the equalizer $\{x \in X : P(x) = x\}$ is closed in Hausdorff~$X$), and therefore meets $K$ at some $k \in K \cap V$; for this $k$ we have $(e k e) h_0 = g_0 h_0 = e$, so~\eqref{eq:quad-fix} gives $P(k) = k h_0 k = k$, a contradiction.
+Thus $P(z) = z$.
+Since $h_0 \in S \subseteq K$ and $K$ is a two-sided ideal, $z h_0 \in K$ and $z = P(z) = (z h_0) z \in K$.
+Therefore $\overline{K} \subseteq K$ and $K$ is closed in~$X$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:idempotent}]
+Choose $e \in K$ (nonempty by Definition~\ref{def:poly-ideal}(ii)); then $e^2 = e$ by hypothesis.
+By Theorem~\ref{thm:finite-corner}, it suffices to show that $e X e \subseteq \{e\}$.
+Fix $x \in X$ and set $g := e x e \in K$; then $g e = g = e g$ and $g^2 = g$.
+As in~\eqref{eq:factor-e}, minimality of $K$ applied to the two-sided ideal $\{a g b : a, b \in X\}$ yields $a, b \in X$ with $a g b = e$, so $u := e a e$ and $v := e b e$ satisfy $u g v = e$.
+Now $g v \in K$ is also idempotent, $(g v)^2 = g v$, whence
+\[
+  g v = (e g) v = e (g v) = (u g v)(g v) = u (g v)^2 = u g v = e,
+\]
+and therefore $g = g e = g (g v) = g^2 v = g v = e$.
+\end{proof}
+
+\begin{remark}[Necessity of all three infinite factors in Theorem~\ref{thm:main}]\label{rem:sharpness}
+Every structural feature of the base $M = \Ninf \times G \times \Ninf$ in Section~\ref{sec:counter} is necessary:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \emph{Both one-sided ideal index sets must be infinite.}
+  In any nonempty compact Hausdorff semitopological semigroup $X$, if $K$ is a finite union of minimal right ideals $R_1, \dots, R_m$ (or minimal left ideals $L_1, \dots, L_m$), then each $R_i = r_i X$ is compact and hence $K = \bigcup_{i=1}^m R_i$ is already closed.
+  In particular, $K$ is always closed when $X$ is commutative or when $K$ is a left group or right group.
+  \item \emph{The maximal subgroup $G$ must be infinite and have unbounded exponent.}
+  Theorem~\ref{thm:finite-corner} rules out every finite maximal subgroup $G$.
+  Moreover, if $G$ is a compact abelian group of finite exponent $q \ge 2$ (such as $\prod_{m=0}^{\infty} \Z/2\Z$), then multiplication by $d = q + 1$ is the identity on $G$, so $x \mapsto x^{q+1}$ violates the divisibility barrier of Lemma~\ref{lem:shell-bound}; using the factorial moduli $(m + 2)!$ (so that every $d \ge 2$ divides almost all coordinates) simultaneously blocks all degrees $d \ge 2$.
+\end{enumerate}
+\end{remark}
+
+\section{Lean 4 Formalization and Verification}\label{sec:lean}
+
+All definitions, lemmas, and theorems in Sections~\ref{sec:intro}--\ref{sec:positive} are formalized in the standalone 1,034-line Lean~4 module \texttt{Mathoverflow428694.lean} inside the namespace \texttt{Mathoverflow428694}, using only four fine-grained Mathlib imports:
+\begin{itemize}[leftmargin=1.8em]
+  \item \texttt{Mathlib.Data.Nat.Factorial.Basic} (factorials and \texttt{Nat.dvd\_factorial}),
+  \item \texttt{Mathlib.Data.ZMod.Basic} (the finite cyclic rings $\Z/(m + 2)!\,\Z$ and canonical representatives),
+  \item \texttt{Mathlib.\allowbreak{}Topology.\allowbreak{}Compactification.\allowbreak{}OnePoint.Basic} (one-point compactification $\Ninf$, Tychonoff compactness, and Zorn's lemma via transitive imports),
+  \item \texttt{Mathlib.Topology.Instances.Discrete} (discrete topologies on the finite factors $F_m$).
+\end{itemize}
+Table~\ref{tab:lean} records the declaration-level correspondence between this paper and the Lean source.
+
+\begin{table}[ht]
+\centering
+\caption{Correspondence between paper statements and Lean~4 declarations in \texttt{Mathoverflow428694.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.56\textwidth}r@{}}
+\toprule
+\textbf{Paper reference} & \textbf{Lean declaration (\texttt{Mathoverflow428694.*})} & \textbf{Lines} \\
+\midrule
+Definition~\ref{def:polymap} & \texttt{mulOptLeft}, \texttt{mulOptRight}, \texttt{polyMap} & 58--71 \\
+Definition~\ref{def:poly-ideal} & \texttt{IsPolytopologicalSemigroup}, \texttt{IsTwoSidedIdeal}, \texttt{IsMinimalIdeal} & 75--84 \\
+Definition~\ref{def:base} & \texttt{modAt}, \texttt{Factor}, \texttt{ProfGroup}, \texttt{Base}, \texttt{basePt}, \texttt{shell}, \texttt{slice}, \texttt{approachSet} & 90--130 \\
+Lemma~\ref{lem:approach} & \texttt{isClopen\_shell}, \texttt{isClopen\_slice}, \texttt{isOpen\_approachSet}, \texttt{basePt\_notMem\_approachSet}, \texttt{isClosed\_approachSet\_union\_basePt}, \texttt{exists\_witnessBase\_mem} & 141--264 \\
+Definition~\ref{def:X} & \texttt{carrierSet}, \texttt{CounterSemigroup}, \texttt{instCompactCounterSemigroup}, \texttt{zStar}, \texttt{proj}, \texttt{emb} & 284--315 \\
+Definition~\ref{def:mul} & \texttt{baseMul}, \texttt{instSemigroupCounterSemigroup}, \texttt{minIdeal} & 336--351 \\
+Lemma~\ref{lem:ideal} & \texttt{minIdeal\_eq\_compl\_zStar}, \texttt{isMinimalIdeal\_minIdeal}, \texttt{not\_isClosed\_minIdeal} & 353--407 \\
+Lemma~\ref{lem:emb-crit} & \texttt{continuous\_emb\_comp} & 412--430 \\
+Lemma~\ref{lem:shell-bound} & \texttt{exists\_bound\_not\_mem\_shell} & 434--463 \\
+Lemma~\ref{lem:poly-formula} & \texttt{proj\_step}, \texttt{polyMap\_nonempty\_eq} & 496--544 \\
+Proposition~\ref{prop:poly} & \texttt{continuous\_emb\_poly}, \texttt{isPolytopological\_counterSemigroup} & 564--673 \\
+Theorem~\ref{thm:main} & \texttt{UCounterSemigroup}, \texttt{ulift\_polyMap}, \texttt{mathoverflow\_428694} & 678--737 \\
+Lemma~\ref{lem:min-right} & \texttt{IsMinRightIdeal}, \texttt{mem\_minRightIdeal\_of\_mem\_minimalIdeal} & 741--801 \\
+Theorem~\ref{thm:finite-corner} & \texttt{isClosed\_minimalIdeal\_of\_finite\_corner} & 806--965 \\
+Corollary~\ref{cor:idempotent} & \texttt{isClosed\_minimalIdeal\_of\_idempotent} & 970--1011 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The formalization contains zero \texttt{sorry}, zero \texttt{decide} or \texttt{native\_decide} tactics, zero custom axioms, and zero heartbeat overrides, and compiles with zero warnings under \texttt{warningAsError = true} and \texttt{weak.linter.\allowbreak{}mathlibStandardSet = true}.
+Both the in-file \texttt{\#print axioms} guards (lines~1015--1034) and independent kernel verification via \texttt{comparator} against the 69-line statement module \texttt{Challenge.lean} confirm that \texttt{mathoverflow\_\allowbreak{}428694}, \texttt{isClosed\_\allowbreak{}minimalIdeal\_\allowbreak{}of\_\allowbreak{}finite\_\allowbreak{}corner}, and \texttt{isClosed\_\allowbreak{}minimalIdeal\_\allowbreak{}of\_\allowbreak{}idempotent} depend exclusively on Lean's three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\section*{Acknowledgements}
+We thank Taras Banakh for posing MathOverflow question~428694, and the Mathlib community for developing and maintaining the Lean~4 topology and algebra libraries used in this formalization.
+
+\begin{thebibliography}{16}
+
+\bibitem{Ban22}
+T.~Banakh, \emph{Compactness of the minimal ideal of a compact Hausdorff polytopological semigroup}, MathOverflow question~428694 (August~2022), \url{https://mathoverflow.net/questions/428694}.
+
+\bibitem{BB23}
+T.~Banakh and S.~Bardyla, \emph{Categorically closed countable semigroups}, Forum Math. \textbf{35} (2023), no.~3, 689--711.
+
+\bibitem{BR22}
+T.~Banakh and A.~Rega, \emph{Polyboundedness of zero-closed semigroups}, preprint (2022), \href{https://arxiv.org/abs/2212.01604}{arXiv:2212.01604}.
+
+\bibitem{BH67}
+J.~F. Berglund and K.~H. Hofmann, \emph{Compact Semitopological Semigroups and Weakly Almost Periodic Functions}, Lecture Notes in Mathematics, vol.~42, Springer-Verlag, Berlin--New York, 1967.
+
+\bibitem{BJM89}
+J.~F. Berglund, H.~D. Junghenn, and P.~Milnes, \emph{Analysis on Semigroups: Function Spaces, Compactifications, Representations}, Canadian Mathematical Society Series of Monographs and Advanced Texts, John Wiley \& Sons, New York, 1989.
+
+\bibitem{BM71}
+G.~Brown and W.~Moran, \emph{Idempotents of compact monothetic semigroups}, Proc. London Math. Soc. (3) \textbf{22} (1971), no.~2, 203--216.
+
+\bibitem{dLG61}
+K.~de~Leeuw and I.~Glicksberg, \emph{Applications of almost periodic compactifications}, Acta Math. \textbf{105} (1961), 63--97.
+
+\bibitem{Ell57}
+R.~Ellis, \emph{Locally compact transformation groups}, Duke Math. J. \textbf{24} (1957), 119--125.
+
+\bibitem{HS12}
+N.~Hindman and D.~Strauss, \emph{Algebra in the Stone--\v{C}ech Compactification: Theory and Applications}, 2nd revised and extended ed., De~Gruyter Textbook, Walter de~Gruyter, Berlin, 2012.
+
+\bibitem{Law74}
+J.~D. Lawson, \emph{Joint continuity in semitopological semigroups}, Illinois J. Math. \textbf{18} (1974), no.~2, 275--285.
+
+\bibitem{Num52}
+K.~Numakura, \emph{On bicompact semigroups}, Math. J. Okayama Univ. \textbf{1} (1952), 99--108.
+
+\bibitem{Pym62}
+J.~S. Pym, \emph{Idempotent measures on semigroups}, Pacific J. Math. \textbf{12} (1962), no.~2, 685--698.
+
+\bibitem{Ree40}
+D.~Rees, \emph{On semi-groups}, Proc. Cambridge Philos. Soc. \textbf{36} (1940), 387--400.
+
+\bibitem{Rup84}
+W.~Ruppert, \emph{Compact Semitopological Semigroups: An Intrinsic Theory}, Lecture Notes in Mathematics, vol.~1079, Springer-Verlag, Berlin, 1984.
+
+\bibitem{Sus28}
+A.~Suschkewitsch, \emph{\"Uber die endlichen Gruppen ohne das Gesetz der eindeutigen Umkehrbarkeit}, Math. Ann. \textbf{99} (1928), 30--50.
+
+\bibitem{Wal55}
+A.~D. Wallace, \emph{The structure of topological semigroups}, Bull. Amer. Math. Soc. \textbf{61} (1955), 95--112.
+
+\end{thebibliography}
+
+\end{document}

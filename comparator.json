@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow428694.mathoverflow_428694",
+    "Mathoverflow428694.isClosed_minimalIdeal_of_finite_corner",
+    "Mathoverflow428694.isClosed_minimalIdeal_of_idempotent"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

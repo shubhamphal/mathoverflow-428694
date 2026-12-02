@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Non-Compactness of Minimal Ideals in Compact Hausdorff Polytopological Semigroups (MathOverflow 428694)"
+  description: >-
+    Unconditional Lean 4 resolution of MathOverflow question 428694 (posed by
+    Taras Banakh, August 2022), with companion AMS LaTeX paper in
+    paper/mathoverflow_428694.tex. Disproves uniformly across every universe
+    level Type u the conjecture that the minimal two-sided ideal of every
+    nonempty compact Hausdorff polytopological semigroup is closed, via a
+    compact metrizable zero-dimensional polytopological semigroup built over the
+    rectangular profinite base OnePoint Nat x (Prod_m ZMod ((m + 2)!)) x
+    OnePoint Nat, and proves the complementary positive dichotomy that the
+    minimal ideal is closed whenever it contains an idempotent e with finite
+    corner e X e (in particular whenever every element of the minimal ideal is
+    idempotent).
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.GN", "math.GR"]
+  msc2020: ["22A15", "54H15", "20M12", "54D30"]
+
+sources:
+  - title: "Non-Compactness of Minimal Ideals in Compact Hausdorff Polytopological Semigroups"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_428694.tex"
+    relationship: "other"
+    note: "Original rectangular-profinite polytopological counterexample, factorial divisibility proof of polynomial continuity, finite-corner closure theorem, and universe-polymorphic Lean 4 formalization presented together with standalone AMS LaTeX exposition (paper/mathoverflow_428694.tex, paper/mathoverflow_428694.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Compactness of the minimal ideal of a compact Hausdorff polytopological semigroup"
+    contributors:
+      - name: "Taras Banakh"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/428694"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/428694"
+    relationship: "background"
+    note: "MathOverflow question 428694 (August 2022) asking whether the minimal two-sided ideal of every nonempty compact Hausdorff polytopological semigroup is closed."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Analysis on Semigroups: Function Spaces, Compactifications, Representations"
+    authors:
+      - "John F. Berglund"
+      - "Hugo D. Junghenn"
+      - "Paul Milnes"
+    type: "book"
+    location: "Canadian Mathematical Society Series of Monographs and Advanced Texts, John Wiley & Sons, New York, 1989"
+    relationship: "background"
+    note: "Chapter 1, Example 5.5 constructs a compact Hausdorff semitopological semigroup with non-closed idempotent minimal ideal (where squaring fails continuity), motivating MathOverflow question 428694 and contrasted by isClosed_minimalIdeal_of_idempotent."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained negative resolution of MathOverflow question 428694
+    across all universe levels Type u, together with a self-contained proof of
+    the complementary finite-corner positive dichotomy and its idempotent-kernel
+    corollary explaining why rectangular-band minimal ideals cannot produce a
+    polytopological counterexample.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing counterexample and dichotomy proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 35 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 428694; formalized directly over four minimal Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the rectangular-profinite polytopological counterexample and finite-corner closure theorem, wrote Mathoverflow428694.lean, and prepared paper/mathoverflow_428694.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 428694, and programmatic declaration-level alignment check against paper/mathoverflow_428694.tex."
+
+alignment:
+  namespace: "Mathoverflow428694"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_428694.tex); negative resolution of MathOverflow 428694"
+      lean: "Mathoverflow428694.mathoverflow_428694"
+      module: "Mathoverflow428694"
+      status: "proved"
+      note: "Constructs in every universe Type u a nonempty compact Hausdorff polytopological semigroup whose minimal two-sided ideal is dense and not closed."
+    - source: "Theorem 1.2 (paper/mathoverflow_428694.tex); finite-corner positive dichotomy"
+      lean: "Mathoverflow428694.isClosed_minimalIdeal_of_finite_corner"
+      module: "Mathoverflow428694"
+      status: "proved"
+      note: "Proves that if the minimal two-sided ideal K of a nonempty compact Hausdorff polytopological semigroup X contains an idempotent e with finite corner e X e, then K is closed in X."
+    - source: "Corollary 1.3 (paper/mathoverflow_428694.tex); closure for idempotent minimal ideals"
+      lean: "Mathoverflow428694.isClosed_minimalIdeal_of_idempotent"
+      module: "Mathoverflow428694"
+      status: "proved"
+      note: "Deduces that if every element of the minimal two-sided ideal K of a nonempty compact Hausdorff polytopological semigroup is idempotent, then K is closed."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 428694, posed by Taras Banakh."
